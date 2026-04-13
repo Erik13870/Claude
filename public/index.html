@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ElevenLabs — Gestionnaire d'agents IA</title>
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">11</div>
+      <div>
+        <h1>ElevenLabs Agent Manager</h1>
+        <p class="subtitle">Agents · Voix · Appels sortants · Conversations</p>
+      </div>
+    </div>
+    <div class="actions">
+      <span id="status-pill" class="pill">…</span>
+      <button id="btn-settings" class="btn btn-ghost">Réglages</button>
+      <button id="btn-refresh" class="btn btn-ghost" title="Rafraîchir">↻</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="agents">Agents</button>
+    <button class="tab" data-tab="calls">Appels sortants</button>
+    <button class="tab" data-tab="conversations">Conversations</button>
+    <button class="tab" data-tab="numbers">Numéros</button>
+    <button class="tab" data-tab="voices">Voix</button>
+  </nav>
+
+  <main>
+    <!-- Onglet Agents -->
+    <section id="tab-agents" class="tab-panel">
+      <div class="toolbar">
+        <input id="search-agents" type="search" placeholder="Rechercher un agent..." />
+        <button id="btn-new-agent" class="btn btn-primary">+ Nouvel agent</button>
+      </div>
+      <div id="agents-grid" class="grid"></div>
+      <div id="agents-empty" class="empty hidden">
+        <h2>Aucun agent</h2>
+        <p>Créez votre premier agent ElevenLabs.</p>
+      </div>
+    </section>
+
+    <!-- Onglet Appels -->
+    <section id="tab-calls" class="tab-panel hidden">
+      <div class="card-block">
+        <h2>Déclencher un appel sortant</h2>
+        <p class="muted">Requiert un numéro Twilio rattaché à votre compte ElevenLabs.</p>
+        <form id="call-form" class="form">
+          <label>
+            Agent
+            <select name="agent_id" required></select>
+          </label>
+          <label>
+            Numéro d'émission (Twilio)
+            <select name="agent_phone_number_id" required></select>
+          </label>
+          <label>
+            Numéro à appeler (format E.164)
+            <input type="tel" name="to_number" placeholder="+33612345678" pattern="^\+\d{6,15}$" required />
+          </label>
+          <button type="submit" class="btn btn-primary">📞 Lancer l'appel</button>
+        </form>
+        <pre id="call-result" class="result hidden"></pre>
+      </div>
+    </section>
+
+    <!-- Onglet Conversations -->
+    <section id="tab-conversations" class="tab-panel hidden">
+      <div class="toolbar">
+        <button id="btn-reload-convs" class="btn btn-ghost">Recharger</button>
+      </div>
+      <div id="convs-list" class="list"></div>
+    </section>
+
+    <!-- Onglet Numéros -->
+    <section id="tab-numbers" class="tab-panel hidden">
+      <div id="numbers-list" class="list"></div>
+    </section>
+
+    <!-- Onglet Voix -->
+    <section id="tab-voices" class="tab-panel hidden">
+      <div class="toolbar">
+        <input id="search-voices" type="search" placeholder="Rechercher une voix..." />
+      </div>
+      <div id="voices-grid" class="grid"></div>
+    </section>
+  </main>
+
+  <!-- Modal Agent -->
+  <div id="modal-agent" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <header class="modal-header">
+        <h2 id="agent-modal-title">Nouvel agent</h2>
+        <button class="icon-btn" data-close>×</button>
+      </header>
+      <form id="agent-form">
+        <label>
+          Nom
+          <input type="text" name="name" required maxlength="80" />
+        </label>
+        <label>
+          Prompt système
+          <textarea name="prompt" rows="6" placeholder="Tu es un assistant téléphonique pour..."></textarea>
+        </label>
+        <label>
+          Premier message
+          <input type="text" name="first_message" placeholder="Bonjour, ici l'assistant de..." />
+        </label>
+        <div class="row">
+          <label>
+            Langue
+            <select name="language">
+              <option value="fr">Français</option>
+              <option value="en">English</option>
+              <option value="es">Español</option>
+              <option value="de">Deutsch</option>
+              <option value="it">Italiano</option>
+              <option value="pt">Português</option>
+            </select>
+          </label>
+          <label>
+            Voix
+            <select name="voice_id"></select>
+          </label>
+        </div>
+        <div class="row">
+          <label>
+            Modèle LLM
+            <select name="llm">
+              <option value="gpt-4o-mini">gpt-4o-mini</option>
+              <option value="gpt-4o">gpt-4o</option>
+              <option value="claude-3-5-sonnet">claude-3-5-sonnet</option>
+              <option value="claude-3-5-haiku">claude-3-5-haiku</option>
+              <option value="gemini-2.0-flash-001">gemini-2.0-flash</option>
+            </select>
+          </label>
+          <label>
+            Température
+            <input type="number" name="temperature" min="0" max="2" step="0.1" value="0.5" />
+          </label>
+        </div>
+        <footer class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close>Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Settings -->
+  <div id="modal-settings" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <header class="modal-header">
+        <h2>Réglages</h2>
+        <button class="icon-btn" data-close>×</button>
+      </header>
+      <form id="settings-form">
+        <label>
+          Clé API ElevenLabs (xi-api-key)
+          <input type="password" name="apiKey" placeholder="sk_..." autocomplete="off" required />
+          <small class="muted">
+            Obtenue sur elevenlabs.io → Profile → API Key. Stockée localement dans
+            <code>.data/config.json</code>. Peut aussi être passée en variable d'environnement
+            <code>ELEVENLABS_API_KEY</code>.
+          </small>
+        </label>
+        <footer class="modal-footer">
+          <button type="button" class="btn btn-danger" id="btn-clear-key">Supprimer la clé</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Conversation Detail -->
+  <div id="modal-conv" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content modal-lg">
+      <header class="modal-header">
+        <h2>Conversation</h2>
+        <button class="icon-btn" data-close>×</button>
+      </header>
+      <div id="conv-detail" class="conv-detail"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
